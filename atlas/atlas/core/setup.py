@@ -53,6 +53,9 @@ OPTIONAL_STRING_FIELDS = frozenset(
 		"default_metal_machine_image",
 		"warpgate_url",
 		"warpgate_api_token",
+		"route53_access_key_id",
+		"route53_access_key_secret",
+		"cloudflare_api_token",
 		"warpgate_api_token_id",
 	}
 )
@@ -88,6 +91,7 @@ class AtlasSetupConfiguration:
 	default_metal_machine_image: str
 	warpgate_url: str = ""
 	warpgate_api_token: str = ""
+	cloudflare_api_token: str = ""
 	warpgate_api_token_id: str = ""
 	scaleway_organization_id: str = ""
 	scaleway_project_id: str = ""
@@ -285,7 +289,7 @@ class AtlasSetup:
 		zone_id = provider.find_public_zone_id(self.settings.wildcard_domain)
 		if not zone_id:
 			frappe.throw(
-				_("Route53 needs an existing public hosted zone for {0}.").format(
+				_("The DNS provider needs an existing public zone for {0}.").format(
 					self.settings.wildcard_domain
 				)
 			)

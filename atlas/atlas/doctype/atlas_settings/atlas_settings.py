@@ -88,7 +88,8 @@ class AtlasSettings(Document):
 		disk_encryption_kms_key_arn: DF.Data | None
 		disk_encryption_kms_public_key: DF.SmallText | None
 		disk_encryption_secret_access_key: DF.Password | None
-		dns_provider: DF.Literal["Route53"]
+		dns_provider: DF.Literal["Route53", "Cloudflare"]
+		cloudflare_api_token: DF.Password | None
 		firecracker_release_hash: DF.Data | None
 		firecracker_release_x86_64_url: DF.Data | None
 		firecracker_version: DF.Data | None

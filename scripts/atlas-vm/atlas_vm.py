@@ -293,6 +293,7 @@ def _validate_atlas_configuration(atlas: dict, path: Path) -> None:
 			"scaleway",
 			"aws",
 			"route53",
+			"cloudflare",
 			"disk_encryption",
 			"letsencrypt",
 			"warpgate",
@@ -318,15 +319,17 @@ def _validate_atlas_configuration(atlas: dict, path: Path) -> None:
 	provider = atlas["server_provider"]
 	if provider not in SERVER_PROVIDERS:
 		raise AtlasVmError(f"{path}: atlas.server_provider must be one of {', '.join(SERVER_PROVIDERS)}")
-	if atlas["dns_provider"] != "Route53":
-		raise AtlasVmError(f"{path}: atlas.dns_provider must be Route53")
+	if atlas["dns_provider"] not in ("Route53", "Cloudflare"):
+		raise AtlasVmError(f"{path}: atlas.dns_provider must be Route53 or Cloudflare")
 	if atlas["wildcard_domain"].startswith("*.") or "." not in atlas["wildcard_domain"]:
 		raise AtlasVmError(f"{path}: atlas.wildcard_domain must be a domain without '*.'")
 	_validate_network_configuration(atlas, path, provider)
 	_validate_vm_scheduling_configuration(_required_table(atlas, "vm_scheduling", path, "atlas"), path)
 	_validate_provider_configuration(atlas, path, provider)
+	if atlas["dns_provider"] == "Cloudflare":
+		_validate_string_table(_required_table(atlas, "cloudflare", path, "atlas"), ("api_token",), path, "atlas.cloudflare")
 	for table, keys in (
-		("route53", ("access_key_id", "secret_access_key")),
+		*((("route53", ("access_key_id", "secret_access_key")),) if atlas["dns_provider"] == "Route53" else ()),
 		("disk_encryption", ("kms_key_arn", "kms_public_key", "access_key_id", "secret_access_key")),
 	):
 		_validate_string_table(_required_table(atlas, table, path, "atlas"), keys, path, f"atlas.{table}")
