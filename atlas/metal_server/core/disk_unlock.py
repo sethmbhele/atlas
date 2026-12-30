@@ -122,13 +122,11 @@ class KMSKey:
 			)
 
 	def decrypt(self, ciphertext: bytes) -> bytes:
-		# frappe-platform home-lab fork: `arn:local:kms:<region>:0:key/<name>` uses an RSA
-		# private key held in site config `local_kms_private_key` (PEM) instead of AWS KMS.
+		# frappe-platform home-lab fork: an `arn:local:kms:<region>:0:key/<name>` key has no AWS KMS.
+		# Its secret access key holds the Base64 PEM RSA private key, stored as an Atlas password.
 		if self.key_arn.startswith("arn:local:"):
-			pem = frappe.conf.get("local_kms_private_key")
-			if not pem:
-				raise ValueError("local_kms_private_key is not set in site config")
-			private_key = serialization.load_pem_private_key(pem.encode(), password=None)
+			pem = base64.b64decode(self.secret_access_key or "")
+			private_key = serialization.load_pem_private_key(pem, password=None)
 			return private_key.decrypt(
 				ciphertext,
 				padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None),
