@@ -228,7 +228,10 @@ class DnsProvider(ABC):
 		if is_internal:
 			if not all(address in MESH_NETWORK for address in addresses):
 				raise AtlasUserError(f"{name} needs WG Mesh addresses in {MESH_NETWORK}.")
-		elif not all(address.is_global and not address.is_multicast for address in addresses):
+		elif not all(
+			(address.is_global or _is_in_public_ip_pool(address)) and not address.is_multicast
+			for address in addresses
+		):
 			raise AtlasUserError(f"{name} needs public addresses.")
 
 	def _validate_health_check(
@@ -240,3 +243,21 @@ class DnsProvider(ABC):
 			)
 		if not HOST_NAME_PATTERN.fullmatch(health_check.host) or not health_check.path.startswith("/"):
 			raise AtlasUserError("A health check needs a host name and a path that starts with `/`.")
+
+
+def _is_in_public_ip_pool(address) -> bool:
+	"""Treat an address inside an enabled Static Public IP Pool as public.
+
+	A private region (for example a lab LAN behind a tunnel) uses RFC 1918 pools as its
+	"public" addresses. The operator declared those pools, so their addresses are valid
+	service DNS targets."""
+	import frappe
+	from ipaddress import ip_network
+
+	for prefix in frappe.get_all("Public IP Pool", filters={"enabled": 1}, pluck="prefix"):
+		try:
+			if address in ip_network(prefix, strict=False):
+				return True
+		except ValueError:
+			continue
+	return False
